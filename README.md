@@ -170,3 +170,7 @@ Tests use real PCM and FFmpeg with acoustic fixtures replacing external speech c
 Edge requires no paid API key configured by this project and sends the English text to Microsoft's service. Availability and usage terms depend on the provider. Kokoro runs locally on CPU with separately downloaded models. Paid voice APIs are not integrated.
 
 This project uses the [MIT License](LICENSE), with copyright attributed to `cloudwallker`. Third-party models, fonts and local credentials are excluded. Dependencies, models and external services retain their own licenses and terms; original artwork provenance is recorded in `assets/provenance.json`.
+
+## Command-line usage
+
+Rendered lessons now include `captions.vtt` for HTML video players. It uses the same English, IPA, Chinese and timings as the SRT track.
