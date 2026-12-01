@@ -36,7 +36,7 @@ class RenderError(Exception):
     """An actionable validation or rendering failure."""
 
 
-OUTPUT_FILES = ("video.mp4", "cover.png", "preview.png", "captions.srt", "timeline.json", "lesson.json", "narration.wav", "narration.mp3", "bundle.json")
+OUTPUT_FILES = ("video.mp4", "cover.png", "preview.png", "captions.srt", "captions.vtt", "timeline.json", "lesson.json", "narration.wav", "narration.mp3", "bundle.json")
 SAMPLE_RATE = 48000
 PALETTE = {"bg": "#251d36", "paper": "#f6efe4", "ink": "#2c223d", "muted": "#766d81", "accent": "#c4a6ed", "line": "#ded3e4", "white": "#fcf8f2"}
 
@@ -604,6 +604,18 @@ def normalize_soundtrack(path, target_rms_db=-22.0, peak_ceiling_db=-2.0):
             "output_peak_dbfs": round(20 * math.log10(output_peak / 32768), 6), "pcm_samples": count}
 
 
+def write_webvtt(path, entries):
+    from html import escape
+    cues = ["WEBVTT", ""]
+    for entry in entries:
+        start = srt_time(entry["start"]).replace(",", ".")
+        end = srt_time(entry["end"]).replace(",", ".")
+        cues.append(f"{start} --> {end}")
+        cues.extend(escape(entry[field], quote=False) for field in ("en", "ipa", "zh"))
+        cues.append("")
+    path.write_text("\n".join(cues) + "\n", encoding="utf-8")
+
+
 def srt_time(seconds):
     milliseconds = round(seconds * 1000)
     hours, remainder = divmod(milliseconds, 3600000)
@@ -736,7 +748,7 @@ def output_lock(output):
         lock.unlink(missing_ok=True)
 
 
-APPROVED_OUTPUT_FILES = ("video.mp4", "cover.png", "preview.png", "captions.srt", "timeline.json", "lesson.json", "narration.wav", "narration.mp3", "alignment.json")
+APPROVED_OUTPUT_FILES = ("video.mp4", "cover.png", "preview.png", "captions.srt", "captions.vtt", "timeline.json", "lesson.json", "narration.wav", "narration.mp3", "alignment.json")
 
 
 def render_approved(lesson, args, source, output, fonts):
@@ -814,6 +826,7 @@ def render_approved(lesson, args, source, output, fonts):
         if approved["mp3_path"] is not None and file_sha256(approved["mp3_path"]) != approved["mp3_sha256"]:
             raise RenderError("已批准 MP3 在渲染期间发生变化，停止发布。")
         captions = ["%d\n%s --> %s\n%s\n%s\n%s\n" % (index + 1, srt_time(entry["start"]), srt_time(entry["end"]), entry["en"], entry["ipa"], entry["zh"]) for index, entry in enumerate(entries)]
+        write_webvtt(work / "captions.vtt", entries)
         (work / "captions.srt").write_text("\n".join(captions), encoding="utf-8")
         audio_metadata = {"engine": "approved-recording", "voice": "provided recording", "mode": "natural", "words": words, "duration": duration, "actual_wpm_with_native_pauses": actual_wpm, "post_speed_adjustment_applied": False, "added_sentence_pause_seconds": 0, "source_synthesis_requests_this_render": 0, "loudness_adjustment_this_render": False, "audio_sha256": approved["audio_sha256"]}
         metadata = {"schema_version": 3, "mode": "approved_natural_slow_audio", "style": args.style, "width": lesson["width"], "height": lesson["height"], "fps": args.fps, "repeats": 1, "english_sha256": english_digest(lesson), "audio": audio_metadata, "source_audio_sha256": approved["audio_sha256"], "source_audio_pcm_samples": approved["samples"], "source_audio_sample_rate": approved["sample_rate"], "soundtrack_duration": duration, "video_duration": final_duration, "video_frames": expected_frames, "audio_reused_without_time_stretch_or_reassembly": True, "displayed_wpm_metric": "whole approved recording including native pauses", "timing_source": approved["alignment"].get("method", "provided known-text alignment"), "alignment_file": "alignment.json", "segments": entries}
@@ -907,6 +920,7 @@ def render(lesson, args, source, output, fonts):
         captions = []
         for number_, entry in enumerate(entries, 1):
             captions.append(f"{number_}\n{srt_time(entry['start'])} --> {srt_time(entry['end'])}\n{entry['en']}\n{entry['ipa']}\n{entry['zh']}\n")
+        write_webvtt(work / "captions.vtt", entries)
         (work / "captions.srt").write_text("\n".join(captions), encoding="utf-8")
         audio_metadata["actual_wpm_with_pauses"] = audio_metadata["words_per_pass"] * lesson["repeats"] / measured_soundtrack * 60
         metadata = {"schema_version": 2, "mode": "continuous_slow_story", "style": "audio-only" if args.audio_only else args.style, "english_sha256": english_digest(lesson), "width": lesson["width"], "height": lesson["height"], "fps": args.fps, "repeats": lesson["repeats"], "accent": lesson["accent"], "audio": audio_metadata, "soundtrack_duration": round(measured_soundtrack, 6), "video_duration": round(final_duration, 6) if final_duration is not None else None, "timing_source": "ffprobe durations and PCM sample counts; video aligned to whole frames", "segments": entries}
