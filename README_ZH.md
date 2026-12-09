@@ -170,3 +170,9 @@ python -X utf8 -m unittest discover -s tests -v
 Edge 在线配音不需要本项目配置付费 API 密钥，英文会发送至微软服务；可用性与使用条件以服务提供方为准。Kokoro 可本地 CPU 运行，模型需自行下载。付费配音服务尚未接入。
 
 本项目采用 [MIT 许可证](LICENSE)，版权署名为 `cloudwallker`。本仓库不包含第三方模型、字体或本机凭据；依赖、模型和外部服务遵循各自许可证与使用条款，原创插画来源见 `assets/provenance.json`。
+
+录音前可逐句校验实际朗读文本，查看各句及全篇词数。检查可离线运行。
+
+```console
+python scripts/align_audio.py --lesson lesson.json --check-text
+```
