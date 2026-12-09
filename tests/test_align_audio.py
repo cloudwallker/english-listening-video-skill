@@ -36,6 +36,18 @@ class AlignmentTests(unittest.TestCase):
         self.lesson={"accent":"en-US","sentences":[{"en":"A cat."},{"en":"A dog."}]}
         self.words=[{"word_index":0,"sentence_index":0,"text":"A","start":0.10,"end":0.20,"ctc_score":0.99},{"word_index":1,"sentence_index":0,"text":"CAT","start":0.30,"end":0.70,"ctc_score":0.97},{"word_index":2,"sentence_index":1,"text":"A","start":1.40,"end":1.50,"ctc_score":0.96},{"word_index":3,"sentence_index":1,"text":"DOG","start":1.60,"end":1.80,"ctc_score":0.95}]
 
+    def test_check_text_needs_no_model_or_audio(self):
+        import subprocess
+        lesson_path = self.root / "lesson.json"
+        command = [sys.executable, alignment.__file__, "--lesson", str(lesson_path), "--check-text"]
+        self.lesson["sentences"][1] = {"en": "3 dogs.", "spoken_text": "three dogs."}
+        lesson_path.write_text(json.dumps(self.lesson), encoding="utf-8")
+        result = subprocess.run(command, capture_output=True, check=True)
+        self.assertEqual(json.loads(result.stdout), {"sentences": 2, "words": 4, "words_per_sentence": [2, 2]})
+        del self.lesson["sentences"][1]["spoken_text"]
+        lesson_path.write_text(json.dumps(self.lesson), encoding="utf-8")
+        self.assertEqual(subprocess.run(command, capture_output=True).returncode, 1)
+
     def result(self,words=None,silences=None,greedy="A CAT A DOG"):
         pcm=alignment.read_pcm(self.audio)
         detected=alignment.detect_silences(pcm) if silences is None else silences

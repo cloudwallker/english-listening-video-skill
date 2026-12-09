@@ -237,9 +237,10 @@ def assemble_alignment(lesson, words, silences, duration, greedy_text):
 
 def parser():
     result = argparse.ArgumentParser(description="对已批准的整轨 WAV 做真实声学字幕对齐，不重新配音、不调整语速。")
-    result.add_argument("--audio", required=True, help="单声道 16-bit PCM WAV")
+    result.add_argument("--check-text", action="store_true", help="离线检查朗读文本并输出各句词数")
+    result.add_argument("--audio", help="单声道 16-bit PCM WAV")
     result.add_argument("--lesson", required=True, help="含 sentences[].en 的 UTF-8 JSON")
-    result.add_argument("--output", required=True, help="输出 alignment.json")
+    result.add_argument("--output", help="输出 alignment.json")
     result.add_argument("--model-dir", help="官方模型缓存；默认 Skill .cache/alignment/models")
     result.add_argument("--offline", action="store_true", help="只使用已缓存模型，不下载")
     result.add_argument("--overwrite", action="store_true", help="覆盖已有对齐 JSON，永不覆盖输入文件")
@@ -250,9 +251,19 @@ def main(argv=None):
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
-    args = parser().parse_args(argv)
+    cli = parser()
+    args = cli.parse_args(argv)
+    if args.check_text and any((args.audio, args.output, args.model_dir, args.overwrite, args.offline)):
+        cli.error("--check-text only needs --lesson")
+    if not args.check_text and not (args.audio and args.output):
+        cli.error("alignment requires --audio and --output")
     temporary = None
     try:
+        if args.check_text:
+            words = known_words(read_lesson(args.lesson))
+            counts = [len(sentence) for sentence in words]
+            print(json.dumps({"sentences": len(counts), "words": sum(counts), "words_per_sentence": counts}))
+            return 0
         source, lesson_path, destination = (Path(value).expanduser().resolve() for value in (args.audio, args.lesson, args.output))
         if destination in (source, lesson_path):
             raise AlignmentError("输出路径不得覆盖已批准音轨或输入课件。")
