@@ -180,3 +180,7 @@ python scripts/align_audio.py --lesson lesson.json --check-text
 For short listening drills, add `--max-words 12` to `--check-text`. It counts the spoken form and lists overlong sentences by number, starting at 1. Exit code 2 flags a limit violation while keeping the JSON report available.
 
 Add `--wpm 120` to `align_audio.py --check-text --lesson lesson.json` for an estimated speaking time in seconds per sentence and for the whole script. This uses the spoken wording and excludes pauses and repeats. It does not require recorded audio.
+
+## Command-line usage
+
+Rendered lessons now include `captions.vtt` for HTML video players. It uses the same English, IPA, Chinese and timings as the SRT track.
