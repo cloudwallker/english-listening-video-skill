@@ -178,3 +178,5 @@ python scripts/align_audio.py --lesson lesson.json --check-text
 ```
 
 短句听力练习可在 `--check-text` 后加 `--max-words 12`。检查按实际朗读文本计词，超长句以从 1 开始的序号列出，同时保留 JSON 报告并返回退出码 2。
+
+为 `align_audio.py --check-text --lesson lesson.json` 加上 `--wpm 120`，即可按每分钟 120 词估算逐句和全稿的净朗读秒数。以实际朗读文本计词，不含停顿和重复，无需录音或模型。

@@ -49,6 +49,18 @@ class AlignmentTests(unittest.TestCase):
         self.assertEqual(json.loads(passed.stdout)["over_limit_sentences"], [])
         self.assertNotEqual(subprocess.run(cmd + ["0"], capture_output=True).returncode, 0)
 
+    def test_estimated_speech_time_uses_spoken_words_and_rounds_total_once(self):
+        import subprocess
+        path = self.root / "lesson.json"
+        self.lesson["sentences"][0] = {"en": "12", "spoken_text": "a dozen"}
+        path.write_text(json.dumps(self.lesson), encoding="utf-8")
+        command = [sys.executable, alignment.__file__, "--lesson", str(path), "--check-text", "--wpm"]
+        report = json.loads(subprocess.run(command + ["180"], capture_output=True, check=True).stdout)
+        self.assertEqual(report["estimated_speech_seconds"], 1.33)
+        self.assertEqual(report["estimated_seconds_per_sentence"], [0.67, 0.67])
+        self.assertEqual(subprocess.run(command + ["0"], capture_output=True).returncode, 2)
+        self.assertEqual(subprocess.run(command + ["180", "--max-words", "1"], capture_output=True).returncode, 2)
+
     def test_check_text_needs_no_model_or_audio(self):
         import subprocess
         lesson_path = self.root / "lesson.json"

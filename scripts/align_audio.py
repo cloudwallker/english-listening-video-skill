@@ -237,6 +237,7 @@ def assemble_alignment(lesson, words, silences, duration, greedy_text):
 
 def parser():
     result = argparse.ArgumentParser(description="对已批准的整轨 WAV 做真实声学字幕对齐，不重新配音、不调整语速。")
+    result.add_argument("--wpm", type=int, help="配合 --check-text 按每分钟朗读词数估计净朗读时长")
     result.add_argument("--max-words", type=int, help="检查每句朗读词数上限，须配合 --check-text")
     result.add_argument("--check-text", action="store_true", help="离线检查朗读文本并输出各句词数")
     result.add_argument("--audio", help="单声道 16-bit PCM WAV")
@@ -254,6 +255,8 @@ def main(argv=None):
             stream.reconfigure(encoding="utf-8")
     cli = parser()
     args = cli.parse_args(argv)
+    if args.wpm is not None and (not args.check_text or not 1 <= args.wpm <= 1000):
+        cli.error("--wpm requires --check-text and an integer from 1 to 1000")
     if args.max_words is not None and (not args.check_text or args.max_words < 1):
         cli.error("--max-words requires --check-text and a positive word limit")
     if args.check_text and any((args.audio, args.output, args.model_dir, args.overwrite, args.offline)):
@@ -266,6 +269,9 @@ def main(argv=None):
             words = known_words(read_lesson(args.lesson))
             counts = [len(sentence) for sentence in words]
             report = {"sentences": len(counts), "words": sum(counts), "words_per_sentence": counts}
+            if args.wpm is not None:
+                report.update(wpm=args.wpm, estimated_speech_seconds=round(sum(counts) * 60 / args.wpm, 2),
+                              estimated_seconds_per_sentence=[round(count * 60 / args.wpm, 2) for count in counts])
             if args.max_words is not None:
                 over = [i for i, size in enumerate(counts, start=1) if size > args.max_words]
                 report.update(max_words=args.max_words, over_limit_sentences=over)
