@@ -176,3 +176,5 @@ Edge 在线配音不需要本项目配置付费 API 密钥，英文会发送至�
 ```console
 python scripts/align_audio.py --lesson lesson.json --check-text
 ```
+
+短句听力练习可在 `--check-text` 后加 `--max-words 12`。检查按实际朗读文本计词，超长句以从 1 开始的序号列出，同时保留 JSON 报告并返回退出码 2。

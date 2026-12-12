@@ -36,6 +36,19 @@ class AlignmentTests(unittest.TestCase):
         self.lesson={"accent":"en-US","sentences":[{"en":"A cat."},{"en":"A dog."}]}
         self.words=[{"word_index":0,"sentence_index":0,"text":"A","start":0.10,"end":0.20,"ctc_score":0.99},{"word_index":1,"sentence_index":0,"text":"CAT","start":0.30,"end":0.70,"ctc_score":0.97},{"word_index":2,"sentence_index":1,"text":"A","start":1.40,"end":1.50,"ctc_score":0.96},{"word_index":3,"sentence_index":1,"text":"DOG","start":1.60,"end":1.80,"ctc_score":0.95}]
 
+    def test_spoken_length_limit_reports_one_based_sentences(self):
+        import subprocess
+        path = self.root / "lesson.json"
+        self.lesson["sentences"][1] = {"en": "12 dogs.", "spoken_text": "a dozen dogs."}
+        path.write_text(json.dumps(self.lesson), encoding="utf-8")
+        cmd = [sys.executable, alignment.__file__, "--lesson", str(path), "--check-text", "--max-words"]
+        too_long = subprocess.run(cmd + ["2"], capture_output=True)
+        self.assertEqual(too_long.returncode, 2)
+        self.assertEqual(json.loads(too_long.stdout)["over_limit_sentences"], [2])
+        passed = subprocess.run(cmd + ["3"], capture_output=True, check=True)
+        self.assertEqual(json.loads(passed.stdout)["over_limit_sentences"], [])
+        self.assertNotEqual(subprocess.run(cmd + ["0"], capture_output=True).returncode, 0)
+
     def test_check_text_needs_no_model_or_audio(self):
         import subprocess
         lesson_path = self.root / "lesson.json"

@@ -176,3 +176,5 @@ Check spoken forms and word counts before recording a lesson. This runs without 
 ```console
 python scripts/align_audio.py --lesson lesson.json --check-text
 ```
+
+For short listening drills, add `--max-words 12` to `--check-text`. It counts the spoken form and lists overlong sentences by number, starting at 1. Exit code 2 flags a limit violation while keeping the JSON report available.
