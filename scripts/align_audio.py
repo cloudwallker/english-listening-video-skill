@@ -172,6 +172,19 @@ def infer_known_words(pcm, lesson, model_dir, offline=False):
 
 
 def edit_distance(first, second):
+    # Remove shared edges before allocating the exact Levenshtein rows.
+    begin = 0
+    stop = min(len(first), len(second))
+    while begin < stop and first[begin] == second[begin]:
+        begin += 1
+    tail = 0
+    while begin + tail < stop and first[-tail - 1] == second[-tail - 1]:
+        tail += 1
+    if begin + tail == stop:
+        return abs(len(first) - len(second))
+    first, second = first[begin:len(first)-tail], second[begin:len(second)-tail]
+    if len(second) > len(first):
+        first, second = second, first
     row = list(range(len(second) + 1))
     for index, left in enumerate(first, 1):
         following = [index]
@@ -232,6 +245,13 @@ def assemble_alignment(lesson, words, silences, duration, greedy_text):
     all_measured = all(item["method"] == "measured_pcm_silence_midpoint" for item in evidence)
     passed = mean_score >= 0.7 and not low_words and cer <= 0.1 and all_measured
     quality = {"status": "passed" if passed else "needs_review", "known_text_words": len(expected), "aligned_words": len(words), "word_coverage": 1.0, "mean_ctc_word_score": mean_score, "minimum_ctc_word_score": min(word["ctc_score"] for word in words), "low_score_threshold": 0.45, "low_score_words": low_words, "greedy_asr_text": greedy_text, "greedy_character_error_rate_without_spaces": cer, "greedy_check_use": "Independent acoustic plausibility check; original transcript remains authoritative", "all_boundaries_have_measured_silence": all_measured, "continuous_caption_timeline": True, "score_caveat": "Model scores are not calibrated probabilities of boundary accuracy", "manual_auditory_alignment_review": False}
+    quality["review_reasons"] = [reason for failed, reason in (
+        (mean_score < 0.7, "low_mean_score"), (bool(low_words), "weak_words"),
+        (cer > 0.1, "transcript_mismatch"), (not all_measured, "unmeasured_boundary")
+    ) if failed]
+    quality["review_after_sentence_indices"] = [
+        item["after_sentence_index"] for item in evidence if item["method"] != "measured_pcm_silence_midpoint"
+    ]
     return {"schema_version": 1, "audio_duration": duration, "method": "Known-text CTC forced alignment + measured PCM silence midpoint subtitle boundaries", "quality": quality, "segments": segments, "words": words, "boundary_evidence": evidence, "silence_intervals": silences}
 
 

@@ -184,3 +184,5 @@ python scripts/align_audio.py --lesson lesson.json --check-text
 ## 命令行用法
 
 渲染课程时会同时生成适用于网页播放器的 `captions.vtt`，保留英语、IPA、中文以及与 SRT 相同的时间轴。
+
+查看 `alignment.json` 的 `quality.review_reasons`，区分平均分过低、低分词、识别文本偏差和缺少静音证据。`review_after_sentence_indices` 列出需要听辨下一条字幕切换点的句子序号，从 0 开始。字符错误率仍按完整原稿长度计算。

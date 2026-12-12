@@ -109,6 +109,20 @@ class AlignmentTests(unittest.TestCase):
         self.assertEqual(result["quality"]["status"],"needs_review")
         self.assertEqual(result["boundary_evidence"][0]["method"],"ctc_gap_midpoint_needs_review")
 
+    def test_quality_identifies_all_failed_checks(self):
+        weak = [dict(word, ctc_score=0.1) for word in self.words]
+        quality = self.result(words=weak, silences=[], greedy="DOG")["quality"]
+        self.assertEqual(quality["review_after_sentence_indices"], [0])
+        self.assertEqual(quality["review_reasons"], [
+            "low_mean_score", "weak_words", "transcript_mismatch", "unmeasured_boundary"])
+        self.assertEqual(self.result()["quality"]["review_reasons"], [])
+
+    def test_shared_edges_preserve_exact_character_distance(self):
+        for a, b, expected in [("", "", 0), ("ABC", "", 3), ("ABC", "ABDC", 1),
+                               ("AAA", "AA", 1), ("ABC", "ADC", 1), ("kitten", "sitting", 3)]:
+            self.assertEqual(alignment.edit_distance(a, b), expected)
+            self.assertEqual(alignment.edit_distance(b, a), expected)
+
     def test_unspoken_numbers_require_explicit_spoken_text(self):
         numbered={"sentences":[{"en":"I have 3 books."}]}
         with self.assertRaises(alignment.AlignmentError):

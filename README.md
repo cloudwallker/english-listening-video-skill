@@ -184,3 +184,5 @@ Add `--wpm 120` to `align_audio.py --check-text --lesson lesson.json` for an est
 ## Command-line usage
 
 Rendered lessons now include `captions.vtt` for HTML video players. It uses the same English, IPA, Chinese and timings as the SRT track.
+
+In `alignment.json`, inspect `quality.review_reasons` to distinguish a low mean score, weak words, transcript mismatch and missing silence evidence. `review_after_sentence_indices` lists zero-based sentence indices whose following caption transition needs listening. The exact character error rate still uses the full transcript length.
