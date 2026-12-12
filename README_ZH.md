@@ -171,6 +171,16 @@ Edge 在线配音不需要本项目配置付费 API 密钥，英文会发送至�
 
 本项目采用 [MIT 许可证](LICENSE)，版权署名为 `cloudwallker`。本仓库不包含第三方模型、字体或本机凭据；依赖、模型和外部服务遵循各自许可证与使用条款，原创插画来源见 `assets/provenance.json`。
 
+录音前可逐句校验实际朗读文本，查看各句及全篇词数。检查可离线运行。
+
+```console
+python scripts/align_audio.py --lesson lesson.json --check-text
+```
+
+短句听力练习可在 `--check-text` 后加 `--max-words 12`。检查按实际朗读文本计词，超长句以从 1 开始的序号列出，同时保留 JSON 报告并返回退出码 2。
+
+为 `align_audio.py --check-text --lesson lesson.json` 加上 `--wpm 120`，即可按每分钟 120 词估算逐句和全稿的净朗读秒数。以实际朗读文本计词，不含停顿和重复，无需录音或模型。
+
 ## 命令行用法
 
 渲染课程时会同时生成适用于网页播放器的 `captions.vtt`，保留英语、IPA、中文以及与 SRT 相同的时间轴。

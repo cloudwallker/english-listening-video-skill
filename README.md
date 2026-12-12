@@ -171,6 +171,16 @@ Edge requires no paid API key configured by this project and sends the English t
 
 This project uses the [MIT License](LICENSE), with copyright attributed to `cloudwallker`. Third-party models, fonts and local credentials are excluded. Dependencies, models and external services retain their own licenses and terms; original artwork provenance is recorded in `assets/provenance.json`.
 
+Check spoken forms and word counts before recording a lesson. This runs without audio or model downloads.
+
+```console
+python scripts/align_audio.py --lesson lesson.json --check-text
+```
+
+For short listening drills, add `--max-words 12` to `--check-text`. It counts the spoken form and lists overlong sentences by number, starting at 1. Exit code 2 flags a limit violation while keeping the JSON report available.
+
+Add `--wpm 120` to `align_audio.py --check-text --lesson lesson.json` for an estimated speaking time in seconds per sentence and for the whole script. This uses the spoken wording and excludes pauses and repeats. It does not require recorded audio.
+
 ## Command-line usage
 
 Rendered lessons now include `captions.vtt` for HTML video players. It uses the same English, IPA, Chinese and timings as the SRT track.
